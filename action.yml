@@ -12,6 +12,9 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - name: Install xq
+      run: curl -sSL https://bit.ly/install-xq | sudo bash
+      shell: bash
     - run: curl -f ${{ inputs.sitemap_url }} | xq -x '//url/loc'
       if: ${{ !inputs.minimum_priority }}
       shell: bash
