@@ -1,23 +1,46 @@
-name: Run axe on sitemap.xml
-description: Uploads your sites logs for a given environment to a given sumologic endpoint.
+name: Run axe on a site or its sitemap
+description: Checks a page, or every page in a sitemap, for accessibility problems with axe, and fails when it finds any.
 
 inputs:
+  url:
+    description: The URL to check when sitemap_url is empty, such as the site's homepage.
+    required: false
   sitemap_url:
-    description: 'The URL to the sitemap.xml file'
-    required: true
+    description: The URL of a sitemap or sitemap index. Every URL it lists is checked.
+    required: false
   minimum_priority:
-    description: 'The minimum priority level of the sitemap entry'
+    description: Only check sitemap URLs with this priority or more, from 0.0 to 1.0.
+    required: false
+  tags:
+    description: The axe rule tags to check, comma separated. Empty runs every rule.
+    required: false
+    default: wcag2a,wcag2aa,wcag21a,wcag21aa
+  axe_arguments:
+    description: More arguments for the axe command, separated by spaces.
     required: false
 
 runs:
-  using: "composite"
+  using: composite
   steps:
     - name: Install xq
-      run: curl -sSL https://bit.ly/install-xq | sudo bash
+      if: inputs.sitemap_url != ''
       shell: bash
-    - run: curl -f ${{ inputs.sitemap_url }} | xq -x '//url/loc'
-      if: ${{ !inputs.minimum_priority }}
+      run: command -v xq > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xq; }
+
+    - name: Install axe
       shell: bash
-    - run: curl -f ${{ inputs.sitemap_url }} | xq -x '//priority[number(.) >= ${{ inputs.minimum_priority }}]/parent::url/loc'
-      if: ${{ inputs.minimum_priority }}
+      env:
+        AXE_CLI_VERSION: 4.14.1 # See "Updating axe" in README.md.
+        CHROMEDRIVER_SKIP_DOWNLOAD: 'true' # Use the runner's chromedriver, which matches its Chrome.
+      run: npm install --prefix "$RUNNER_TEMP/axe-cli" --no-audit --no-fund "@axe-core/cli@$AXE_CLI_VERSION" # zizmor: ignore[adhoc-packages] An exact version.
+
+    - name: Run axe
       shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        SITEMAP_URL: ${{ inputs.sitemap_url }}
+        MINIMUM_PRIORITY: ${{ inputs.minimum_priority }}
+        TAGS: ${{ inputs.tags }}
+        AXE_ARGUMENTS: ${{ inputs.axe_arguments }}
+        AXE_BIN: ${{ runner.temp }}/axe-cli/node_modules/.bin/axe
+      run: bash "$GITHUB_ACTION_PATH/run-axe.sh"
