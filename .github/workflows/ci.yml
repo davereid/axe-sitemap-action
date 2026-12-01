@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, '[0-9]*.x'] # Not release-please's own release-please--branches--1.x.
+  # Weekly, to catch runner image changes and new zizmor findings.
+  schedule:
+    - cron: 0 0 * * 1
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  lint-actions:
+    name: Lint actions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # actions/checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run actionlint
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color -verbose # List the checked files, since a clean run prints nothing.
+      - name: Run zizmor
+        if: ${{ !cancelled() }} # Also report zizmor's findings when actionlint fails.
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+      # actionlint only checks the scripts in workflows, not the action's own script.
+      - name: Run shellcheck
+        if: ${{ !cancelled() }}
+        run: shellcheck run-axe.sh
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # actions/checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The fixture's sitemaps list http://localhost:8000 URLs.
+      - name: Serve the fixture site
+        run: |
+          python3 -m http.server 8000 --directory tests/fixture &
+          curl -fsS --retry 5 --retry-connrefused http://localhost:8000/ > /dev/null
+
+      - name: Homepage passes
+        uses: ./
+        with:
+          url: http://localhost:8000/
+
+      - name: Sitemap index with a minimum priority passes
+        uses: ./
+        with:
+          sitemap_url: http://localhost:8000/sitemap-index.xml
+          minimum_priority: '0.8'
+
+      # Shows the failure below comes from the image-alt rule.
+      - name: Sitemap passes with image-alt disabled
+        uses: ./
+        with:
+          sitemap_url: http://localhost:8000/sitemap.xml
+          axe_arguments: --disable image-alt
+
+      - name: Sitemap with a missing alt text page fails
+        id: violation
+        continue-on-error: true
+        uses: ./
+        with:
+          sitemap_url: http://localhost:8000/sitemap.xml
+
+      - name: Check the missing alt text page failed
+        env:
+          OUTCOME: ${{ steps.violation.outcome }}
+        run: test "$OUTCOME" = failure
