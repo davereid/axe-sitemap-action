@@ -61,27 +61,44 @@ jobs:
         with:
           url: http://localhost:8000/
 
-      - name: Sitemap index with a minimum priority passes
+      # The page without a priority (missing-lang.html) counts as 0.5.
+      - name: Sitemap index at priority 0.8 leaves out the page without a priority
         uses: ./
         with:
           sitemap_url: http://localhost:8000/sitemap-index.xml
           minimum_priority: '0.8'
 
-      # Shows the failure below comes from the image-alt rule.
-      - name: Sitemap passes with image-alt disabled
+      - name: Sitemap at priority 0.5 leaves out the 0.4 page
         uses: ./
         with:
           sitemap_url: http://localhost:8000/sitemap.xml
-          axe_arguments: --disable image-alt
+          minimum_priority: '0.5'
+          axe_arguments: --disable html-has-lang
 
-      - name: Sitemap with a missing alt text page fails
+      - name: Sitemap at priority 0.5 includes the page without a priority
+        id: unprioritized
+        continue-on-error: true
+        uses: ./
+        with:
+          sitemap_url: http://localhost:8000/sitemap.xml
+          minimum_priority: '0.5'
+
+      # Shows the failures come from the fixture's two broken rules.
+      - name: Sitemap passes with image-alt and html-has-lang disabled
+        uses: ./
+        with:
+          sitemap_url: http://localhost:8000/sitemap.xml
+          axe_arguments: --disable image-alt,html-has-lang
+
+      - name: Sitemap with broken pages fails
         id: violation
         continue-on-error: true
         uses: ./
         with:
           sitemap_url: http://localhost:8000/sitemap.xml
 
-      - name: Check the missing alt text page failed
+      - name: Check the expected steps failed
         env:
-          OUTCOME: ${{ steps.violation.outcome }}
-        run: test "$OUTCOME" = failure
+          UNPRIORITIZED: ${{ steps.unprioritized.outcome }}
+          VIOLATION: ${{ steps.violation.outcome }}
+        run: test "$UNPRIORITIZED" = failure && test "$VIOLATION" = failure

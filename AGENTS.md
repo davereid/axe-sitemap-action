@@ -7,7 +7,10 @@ A composite GitHub Action that runs [axe](https://github.com/dequelabs/axe-core-
 - `action.yml`: the action's inputs and steps. It installs xq (for sitemaps) and axe, then runs `run-axe.sh`.
 - `run-axe.sh`: builds the URL list from `url` or the sitemap, and runs axe on it.
 - `package.json` and `package-lock.json`: the exact `@axe-core/cli` version and its dependencies, installed with `npm ci` into `$RUNNER_TEMP`. `CHROMEDRIVER_SKIP_DOWNLOAD` skips the npm chromedriver, so axe uses the runner's chromedriver, which matches its Chrome.
-- `tests/fixture/`: a small static site for the tests: a page that passes, a page with a missing alt text, a sitemap with priorities and a sitemap index.
+- `tests/fixture/`: a small static site for the tests, with a sitemap and a sitemap index:
+  - `index.html` (priority 1.0) passes;
+  - `missing-alt.html` (priority 0.4) fails axe's `image-alt` rule;
+  - `missing-lang.html` (no priority, so 0.5 with `minimum_priority`) fails `html-has-lang`.
 - `tests/container.sh`: runs the install and `run-axe.sh` against the fixture in a Debian container with Chromium.
 - `.github/workflows/`:
   - `ci.yml`: "Lint actions" (actionlint, zizmor and shellcheck), and "Test", which serves the fixture on the runner and runs the action with `uses: ./`.
@@ -35,4 +38,4 @@ shellcheck run-axe.sh tests/container.sh
 bash tests/container.sh
 ```
 
-`tests/container.sh` needs Docker, and checks that the passing page passes, the missing alt text fails, and bad inputs fail. CI runs the same checks, plus the action itself on GitHub's runner.
+`tests/container.sh` needs Docker, and checks that the passing page passes, the broken pages fail, `minimum_priority` picks the right pages and prints the no-priority notice, and bad inputs fail. CI runs the action itself on GitHub's runner with the same fixture, but checks only each step's outcome, not the notice.

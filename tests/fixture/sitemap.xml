@@ -6,6 +6,10 @@
   </url>
   <url>
     <loc>http://localhost:8000/missing-alt.html</loc>
-    <priority>0.5</priority>
+    <priority>0.4</priority>
+  </url>
+  <!-- No priority, so it counts as 0.5 with minimum_priority. -->
+  <url>
+    <loc>http://localhost:8000/missing-lang.html</loc>
   </url>
 </urlset>

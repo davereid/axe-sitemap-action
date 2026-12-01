@@ -53,7 +53,7 @@ Run `npx @axe-core/cli --help` for the full list of options.
 | --- | --- | --- |
 | `url` | The URL to check when `sitemap_url` is empty, such as the site's homepage. | |
 | `sitemap_url` | The URL of a sitemap or sitemap index. Every URL it lists is checked, and `url` is ignored. | |
-| `minimum_priority` | Only check sitemap URLs with this `<priority>` or more, from 0.0 to 1.0. URLs without a priority are skipped. | |
+| `minimum_priority` | Only check sitemap URLs with this `<priority>` or more, from 0.0 to 1.0. A URL without a priority counts as 0.5, the [sitemap protocol](https://www.sitemaps.org/protocol.html)'s default, and a notice says how many there were. | |
 | `tags` | The [axe rule tags](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#axecore-tags) to check, comma separated. Empty runs every rule, including best practices. | `wcag2a,wcag2aa,wcag21a,wcag21aa` |
 | `axe_arguments` | More arguments for the axe command. They're split on spaces, with no quoting, so a value can't contain a space. | |
 

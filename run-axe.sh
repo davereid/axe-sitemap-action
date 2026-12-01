@@ -8,7 +8,8 @@ if [[ -n "$SITEMAP_URL" ]]; then
     query='//url/loc'
   # Checked before it goes into the XPath query.
   elif [[ "$MINIMUM_PRIORITY" =~ ^(0|1)?(\.[0-9]+)?$ ]] && awk -v p="$MINIMUM_PRIORITY" 'BEGIN { exit !(p <= 1) }'; then
-    query="//priority[number(.) >= $MINIMUM_PRIORITY]/parent::url/loc"
+    # The sitemap protocol's default priority is 0.5.
+    query="//url[number(priority) >= $MINIMUM_PRIORITY or (not(priority) and 0.5 >= $MINIMUM_PRIORITY)]/loc"
   else
     echo '::error::minimum_priority must be a number from 0.0 to 1.0.'
     exit 1
@@ -18,13 +19,28 @@ if [[ -n "$SITEMAP_URL" ]]; then
   sitemap=$(fetch "$SITEMAP_URL")
   # A sitemap index lists other sitemaps: read the URLs from each of them.
   sitemaps=$(xq -x '/sitemapindex/sitemap/loc' <<< "$sitemap")
+  docs=()
   if [[ -z "$sitemaps" ]]; then
-    locs=$(xq -x "$query" <<< "$sitemap")
+    docs=("$sitemap")
   else
-    locs=''
     while read -r child; do
-      locs+=$(fetch "$child" | xq -x "$query")$'\n'
+      doc=$(fetch "$child")
+      docs+=("$doc")
     done <<< "$sitemaps"
+  fi
+
+  locs=''
+  unprioritized=0
+  for doc in "${docs[@]}"; do
+    found=$(xq -x "$query" <<< "$doc")
+    locs+="$found"$'\n'
+    if [[ -n "$MINIMUM_PRIORITY" ]]; then
+      missing=$(xq -x '//url[not(priority)]/loc' <<< "$doc" | awk 'NF { n++ } END { print n + 0 }')
+      unprioritized=$((unprioritized + missing))
+    fi
+  done
+  if (( unprioritized > 0 )); then
+    echo "::notice::$unprioritized sitemap URL(s) have no priority, so they were counted as 0.5, the sitemap protocol's default."
   fi
   # One URL per line, without the whitespace around it.
   mapfile -t urls < <(awk 'NF { print $1 }' <<< "$locs")
