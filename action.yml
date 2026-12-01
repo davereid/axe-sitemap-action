@@ -30,9 +30,12 @@ runs:
     - name: Install axe
       shell: bash
       env:
-        AXE_CLI_VERSION: 4.14.1 # See "Updating axe" in README.md.
         CHROMEDRIVER_SKIP_DOWNLOAD: 'true' # Use the runner's chromedriver, which matches its Chrome.
-      run: npm install --prefix "$RUNNER_TEMP/axe-cli" --no-audit --no-fund "@axe-core/cli@$AXE_CLI_VERSION" # zizmor: ignore[adhoc-packages] An exact version.
+      # Installed outside the action's directory, which is the caller's checkout with uses: ./.
+      run: |
+        mkdir -p "$RUNNER_TEMP/axe-cli"
+        cp "$GITHUB_ACTION_PATH/package.json" "$GITHUB_ACTION_PATH/package-lock.json" "$RUNNER_TEMP/axe-cli/"
+        npm ci --prefix "$RUNNER_TEMP/axe-cli" --no-audit --no-fund
 
     - name: Run axe
       shell: bash

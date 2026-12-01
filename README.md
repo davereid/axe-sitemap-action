@@ -72,11 +72,11 @@ None: the action doesn't use the GitHub token, so the job can set `permissions: 
 
 ## Updating axe
 
-The action installs an exact version of [@axe-core/cli](https://www.npmjs.com/package/@axe-core/cli), set by `AXE_CLI_VERSION` in `action.yml`. To update it:
+The action installs [@axe-core/cli](https://www.npmjs.com/package/@axe-core/cli) and its dependencies with `npm ci`, at the exact versions in `package.json` and `package-lock.json`.
 
-1. Find the latest version with `npm view @axe-core/cli version`, and check its Node.js requirement with `npm view @axe-core/cli engines` against the Node.js on GitHub's Ubuntu runners.
-2. Change `AXE_CLI_VERSION` in `action.yml`, and the Node.js version in this README if it changed.
-3. Open a pull request titled `fix: update @axe-core/cli to <version>`. CI runs the action against the test site in `tests/fixture`.
+Renovate opens a `fix(deps):` pull request for each new version a week after its release, and CI runs the action against the test site in `tests/fixture`. Before merging, check the new version's Node.js requirement (`engines` in its `package.json`) against the Node.js on GitHub's Ubuntu runners, and update this README if it changed.
+
+To update it by hand, run `npm install --save-exact @axe-core/cli@<version>` with `CHROMEDRIVER_SKIP_DOWNLOAD=true` set, commit both files, and title the pull request `fix(deps): update @axe-core/cli to <version>`.
 
 A new axe version can add rules, so a site that passed before may fail after the update.
 

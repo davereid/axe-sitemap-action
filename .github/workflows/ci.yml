@@ -35,10 +35,10 @@ jobs:
         with:
           advanced-security: false
           annotations: true
-      # actionlint only checks the scripts in workflows, not the action's own script.
+      # actionlint only checks the scripts in workflows, not the action's own scripts.
       - name: Run shellcheck
         if: ${{ !cancelled() }}
-        run: shellcheck run-axe.sh
+        run: shellcheck run-axe.sh tests/container.sh
 
   test:
     name: Test
