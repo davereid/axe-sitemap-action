@@ -1,0 +1,9 @@
+{
+  "name": "axe-sitemap-action",
+  "private": true,
+  "description": "The axe command line the action installs with npm ci.",
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "@axe-core/cli": "4.14.1"
+  }
+}
